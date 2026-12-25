@@ -17,3 +17,10 @@ test("names contain only single ordinary spaces", () => {
   const untidy = places.filter((p) => Object.values<string>(p).some((v) => /[^\S ]| {2}|^ | $/.test(v)));
   assert.deepEqual(untidy, []);
 });
+
+test("neighbourhoods carry the province and region of their city", () => {
+  const temara = places.find((p) => p.kind === "neighbourhood" && p.city === "TEMARA");
+  assert.equal(temara?.province, "SKHIRATE TEMARA");
+  assert.equal(temara?.region, "RABAT SALE KENITRA");
+  assert.deepEqual(places.filter((p) => !p.province), []);
+});

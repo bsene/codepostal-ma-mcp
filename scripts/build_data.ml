@@ -51,22 +51,35 @@ let rows file =
 let json_string s =
   "\"" ^ (s |> replace "\\\\" "\\\\" |> replace "\"" "\\\"") ^ "\""
 
+let object_ fields =
+  "{" ^ String.concat "," (List.map (fun (name, value) -> json_string name ^ ":" ^ json_string value) fields) ^ "}"
+
 (* [columns] maps a column letter to a JSON field. A missing cell is an error, not a blank. *)
-let places kind file columns =
+let records file columns =
   rows file |> List.map (fun row ->
-    let field (column, name) =
+    List.map (fun (column, name) ->
       match List.assoc_opt column row with
-      | Some value when value <> "" -> json_string name ^ ":" ^ json_string value
-      | _ -> failwith (Printf.sprintf "%s: no %s in row %s" file name (String.concat "|" (List.map snd row)))
-    in
-    "{\"kind\":" ^ json_string kind ^ "," ^ String.concat "," (List.map field columns) ^ "}")
+      | Some value when value <> "" -> name, value
+      | _ -> failwith (Printf.sprintf "%s: no %s in row %s" file name (String.concat "|" (List.map snd row))))
+      columns)
+
+let places kind = List.map (fun fields -> object_ (("kind", kind) :: fields))
 
 let () =
   let base = [ "D", "code"; "C", "name"; "B", "province" ] in
+  let localities = records "codes-postaux-localites-2018.xlsx" (base @ [ "A", "region" ]) in
   (* Column A of the post office file is an internal Poste Maroc region, not the administrative one. *)
-  places "locality" "codes-postaux-localites-2018.xlsx" (base @ [ "A", "region" ])
-  @ places "neighbourhood" "codes-postaux-quartiers-2018.xlsx" [ "C", "code"; "B", "name"; "A", "city" ]
-  @ places "post_office" "codes-postaux-agences-2018.xlsx" base
+  let post_offices = records "codes-postaux-agences-2018.xlsx" base in
+  let cities = records "codes-postaux-des-villes-2018.xlsx" [ "C", "city"; "B", "province"; "A", "region" ] in
+  let neighbourhoods =
+    records "codes-postaux-quartiers-2018.xlsx" [ "C", "code"; "B", "name"; "A", "city" ]
+    |> List.map (fun fields ->
+         let city = List.assoc "city" fields in
+         match List.find_opt (fun c -> List.assoc "city" c = city) cities with
+         | Some c -> fields @ List.remove_assoc "city" c
+         | None -> failwith ("no province for city " ^ city))
+  in
+  places "locality" localities @ places "neighbourhood" neighbourhoods @ places "post_office" post_offices
   |> List.sort_uniq compare
   |> String.concat ",\n"
   |> Printf.printf "[\n%s\n]\n"
