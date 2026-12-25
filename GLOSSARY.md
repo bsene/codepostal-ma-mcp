@@ -31,6 +31,5 @@ _Avoid_: Agency, agence
 **Province**:
 The province or prefecture a **Locality** or **Post Office** belongs to.
 
-**Postal Region**:
-The Poste Maroc region that groups **Provinces**.
-_Avoid_: Region
+**Region**:
+One of Morocco's administrative regions, which group **Provinces**. Poste Maroc's internal regions are a different division and are not used here.

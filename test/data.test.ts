@@ -14,6 +14,6 @@ test("the converted data keeps every published postal code", () => {
 });
 
 test("names contain only single ordinary spaces", () => {
-  const untidy = places.filter((p) => Object.values(p).some((v) => /[^\S ]| {2}|^ | $/.test(v)));
+  const untidy = places.filter((p) => Object.values<string>(p).some((v) => /[^\S ]| {2}|^ | $/.test(v)));
   assert.deepEqual(untidy, []);
 });

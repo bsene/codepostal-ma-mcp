@@ -62,10 +62,11 @@ let places kind file columns =
     "{\"kind\":" ^ json_string kind ^ "," ^ String.concat "," (List.map field columns) ^ "}")
 
 let () =
-  let with_province = [ "D", "code"; "C", "name"; "B", "province"; "A", "postalRegion" ] in
-  places "locality" "codes-postaux-localites-2018.xlsx" with_province
+  let base = [ "D", "code"; "C", "name"; "B", "province" ] in
+  (* Column A of the post office file is an internal Poste Maroc region, not the administrative one. *)
+  places "locality" "codes-postaux-localites-2018.xlsx" (base @ [ "A", "region" ])
   @ places "neighbourhood" "codes-postaux-quartiers-2018.xlsx" [ "C", "code"; "B", "name"; "A", "city" ]
-  @ places "post_office" "codes-postaux-agences-2018.xlsx" with_province
+  @ places "post_office" "codes-postaux-agences-2018.xlsx" base
   |> List.sort_uniq compare
   |> String.concat ",\n"
   |> Printf.printf "[\n%s\n]\n"
