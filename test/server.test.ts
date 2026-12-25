@@ -55,3 +55,27 @@ test("search_place finds a neighbourhood without its generic word and returns ev
   assert.deepEqual(names(answer).slice(0, 2), ["QUARTIER MAARIF 20330", "QUARTIER MAARIF 20370"]);
   assert.deepEqual(answer.places.slice(0, 2).map((p) => p.match), ["exact", "exact"]);
 });
+
+test("search_place ignores case, accents, spaces, hyphens and apostrophes", async () => {
+  // The source writes MDIQ here, and M'DIQ-FNIDEQ or M'DIQ FNIDEQ for the province.
+  for (const name of ["M'diq", "m-diq", "MDIQ", "M’DIQ"]) {
+    assert.ok(names(await call("search_place", { name })).includes("MDIQ 93200"), name);
+  }
+  assert.deepEqual(names(await call("search_place", { name: "Ben Slimane" })), names(await call("search_place", { name: "Benslimane" })));
+  const accented = await call("search_place", { name: "Guéliz", city: "Marrakech" });
+  assert.equal(names(accented)[0], "QUARTIER GUELIZ 40000");
+});
+
+test("search_place lists exact matches first, then names that contain the words", async () => {
+  const answer = await call("search_place", { name: "Guéliz", city: "Marrakech" });
+  assert.deepEqual(names(answer), ["QUARTIER GUELIZ 40000", "QUARTIER JBEL GUELIZ 40010"]);
+  assert.deepEqual(answer.places.map((p) => p.match), ["exact", "partial"]);
+});
+
+test("search_place marks small typos as approximate", async () => {
+  const answer = await call("search_place", { name: "Guiliz", city: "Marrakech" });
+  assert.deepEqual(names(answer), ["QUARTIER GUELIZ 40000"]);
+  assert.equal(answer.places[0]?.match, "approximate");
+  // KHENIFRA and KENITRA are different cities, two letters apart.
+  assert.ok(!names(await call("search_place", { name: "Khenifra" })).some((n) => n.startsWith("KENITRA")));
+});
