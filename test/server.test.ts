@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-type Place = { kind: string; code: string; name: string; city?: string; province?: string; approximate?: true };
+type Place = { kind: string; code: string; name: string; city?: string; province?: string; match?: string };
 type Answer = { source: string; total: number; places: Place[]; note?: string };
 
 const client = new Client({ name: "test", version: "0" });
@@ -46,4 +46,12 @@ test("lookup_code rejects anything that is not five digits", async () => {
     const result = await client.callTool({ name: "lookup_code", arguments: { code } });
     assert.equal(result.isError, true, code);
   }
+});
+
+const names = (answer: Answer) => answer.places.map((p) => `${p.name} ${p.code}`);
+
+test("search_place finds a neighbourhood without its generic word and returns every code", async () => {
+  const answer = await call("search_place", { name: "Maarif", city: "Casablanca" });
+  assert.deepEqual(names(answer).slice(0, 2), ["QUARTIER MAARIF 20330", "QUARTIER MAARIF 20370"]);
+  assert.deepEqual(answer.places.slice(0, 2).map((p) => p.match), ["exact", "exact"]);
 });

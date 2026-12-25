@@ -2,7 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { lookupCode } from "./places.ts";
+import { lookupCode, searchPlace } from "./places.ts";
 
 const SOURCE = "Poste Maroc via data.gov.ma, 2018 files (ODbL)";
 
@@ -23,6 +23,15 @@ serveStdio(() => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ code, limit }) => answer(lookupCode(code, limit)),
+  );
+  server.registerTool(
+    "search_place",
+    {
+      description: "Find the postal codes of a Moroccan locality, neighbourhood or post office by name.",
+      inputSchema: z.object({ name: z.string(), city: z.string().optional(), limit }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (query) => answer(searchPlace(query)),
   );
   return server;
 });
