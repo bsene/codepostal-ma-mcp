@@ -1,8 +1,11 @@
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { lookupCode, searchPlace } from "./places.ts";
 
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
 const SOURCE = "Poste Maroc via data.gov.ma, 2018 files (ODbL)";
 
 function answer(result: object) {
@@ -13,7 +16,7 @@ function answer(result: object) {
 const limit = z.number().int().min(1).max(100).default(20).describe("Maximum number of places to return");
 
 serveStdio(() => {
-  const server = new McpServer({ name: "codepostal-ma", version: "0.1.0" });
+  const server = new McpServer({ name: "codepostal-ma", version });
   server.registerTool(
     "lookup_code",
     {

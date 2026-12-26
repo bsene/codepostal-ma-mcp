@@ -1,0 +1,11 @@
+places.json is a database derived from Poste Maroc's postal code datasets,
+published on https://data.gov.ma.
+
+Contains information from Poste Maroc's postal code datasets, which is made
+available under the Open Database License (ODbL) 1.0.
+
+places.json is made available under the same license:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+The original files and the conversion script are in the source repository:
+https://github.com/bsene/codepostal-ma-mcp

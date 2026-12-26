@@ -7,7 +7,10 @@ type Place = { kind: string; code: string; name: string; city?: string; province
 type Answer = { source: string; total: number; places: Place[]; note?: string };
 
 const client = new Client({ name: "test", version: "0" });
-before(() => client.connect(new StdioClientTransport({ command: process.execPath, args: ["src/server.ts"] })));
+// Set SERVER_NODE and SERVER_ENTRY to run the same tests against an installed package.
+const command = process.env.SERVER_NODE ?? process.execPath;
+const entry = process.env.SERVER_ENTRY ?? "src/server.ts";
+before(() => client.connect(new StdioClientTransport({ command, args: [entry] })));
 after(() => client.close());
 
 async function call(name: string, args: Record<string, unknown>): Promise<Answer> {

@@ -1,18 +1,41 @@
 {
   "name": "codepostal-ma-mcp",
   "version": "0.1.0",
+  "mcpName": "io.github.bsene/codepostal-ma",
   "description": "MCP server to look up Moroccan postal codes offline",
-  "private": true,
-  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "morocco",
+    "maroc",
+    "postal-code",
+    "code-postal"
+  ],
+  "license": "MIT AND ODbL-1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bsene/codepostal-ma-mcp.git"
+  },
   "type": "module",
+  "bin": {
+    "codepostal-ma-mcp": "dist/server.js"
+  },
+  "files": [
+    "dist",
+    "data/places.json",
+    "data/LICENSE"
+  ],
   "engines": {
-    "node": ">=26"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node src/server.ts",
     "test": "node --test",
     "typecheck": "tsc",
-    "data": "ocaml -I +unix -I +str unix.cma str.cma scripts/build_data.ml > data/places.json.tmp && mv data/places.json.tmp data/places.json"
+    "data": "ocaml -I +unix -I +str unix.cma str.cma scripts/build_data.ml > data/places.json.tmp && mv data/places.json.tmp data/places.json",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",

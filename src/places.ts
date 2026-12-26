@@ -1,4 +1,4 @@
-import data from "../data/places.json" with { type: "json" };
+import { readFileSync } from "node:fs";
 
 export type Place = {
   kind: string;
@@ -9,7 +9,8 @@ export type Place = {
   region?: string;
 };
 
-const places: Place[] = data;
+// Read at runtime so the path works from both src/ and dist/.
+const places: Place[] = JSON.parse(readFileSync(new URL("../data/places.json", import.meta.url), "utf8"));
 
 // `total` counts every match, so callers can tell when the list was cut.
 function firstPlaces<T extends Place>(found: T[], limit: number) {
