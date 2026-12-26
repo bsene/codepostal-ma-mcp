@@ -79,3 +79,29 @@ test("search_place marks small typos as approximate", async () => {
   // KHENIFRA and KENITRA are different cities, two letters apart.
   assert.ok(!names(await call("search_place", { name: "Khenifra" })).some((n) => n.startsWith("KENITRA")));
 });
+
+test("search_place treats Y and I as the same letter", async () => {
+  // Hay Riad in Rabat is published as RYAD BAS and RYAD HAUT.
+  const answer = await call("search_place", { name: "Hay Riad", city: "Rabat" });
+  assert.deepEqual(names(answer), ["QUARTIER RYAD BAS 10100", "QUARTIER RYAD HAUT 10110"]);
+});
+
+test("search_place keeps the generic word when only a number or letter is left", async () => {
+  const answer = await call("search_place", { name: "Secteur 10", city: "Rabat" });
+  assert.equal(names(answer)[0], "SECTEUR 10 10100");
+  assert.deepEqual(answer.places.filter((p) => !p.name.includes("SECTEUR")), []);
+});
+
+test("search_place asks for a neighbourhood when given only a multi-code city", async () => {
+  for (const query of [{ name: "Casablanca" }, { name: "El Jadida" }, { name: "Casablanca", city: "Casablanca" }, { name: "Marrakesh" }]) {
+    const answer = await call("search_place", query);
+    assert.equal(answer.total, 0, query.name);
+    assert.match(answer.note ?? "", /neighbourhood/, query.name);
+  }
+});
+
+test("search_place does not mistake a real locality for a misspelled city", async () => {
+  const answer = await call("search_place", { name: "Berkine" });
+  assert.equal(answer.places[0]?.name, "BERKINE");
+  assert.equal(answer.places[0]?.match, "exact");
+});

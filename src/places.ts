@@ -34,7 +34,8 @@ function parseName(text: string): Name {
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   const specific = words.filter((w) => !GENERIC_WORDS.has(w));
-  const kept = specific.length > 0 ? specific : words;
+  // Transliterations mix Y and I: RIAD is published as RYAD in Rabat.
+  const kept = (specific.some((w) => w.length >= 3) ? specific : words).map((w) => w.replaceAll("Y", "I"));
   return { words: kept, key: kept.join("") };
 }
 
@@ -71,14 +72,32 @@ function editDistance(a: string, b: string): number {
 
 const index = places.map((place) => ({ place, name: parseName(place.name) }));
 
+const cities = [...new Set(places.flatMap((p) => p.city ?? []))].map((name) => ({ name, key: parseName(name).key }));
+
+function askForNeighbourhood(city: string) {
+  const note = `${city} has a different postal code for each neighbourhood. Ask which neighbourhood, then search for it with city "${city}".`;
+  return { total: 0, places: [], note };
+}
+
 export function searchPlace(query: { name: string; city?: string; limit: number }) {
   const wanted = parseName(query.name);
   const city = query.city && parseName(query.city).key;
+  const cityOnly = !city || city === wanted.key;
+
+  const namedCity = cities.find((c) => c.key === wanted.key);
+  if (cityOnly && namedCity) return askForNeighbourhood(namedCity.name);
+
   const found = index
     .filter(({ place }) => !city || (place.city && parseName(place.city).key === city))
     .map(({ place, name }) => ({ match: compare(wanted, name), place }))
     .filter((m) => m.match !== undefined)
     .sort((a, b) => MATCHES.indexOf(a.match!) - MATCHES.indexOf(b.match!) || a.place.name.length - b.place.name.length)
     .map(({ match, place }) => ({ match, ...place }));
+
+  // A real place wins over a guess that the name is a misspelled city.
+  const misspelledCity = cities.find((c) => isTypo(wanted.key, c.key));
+  if (cityOnly && misspelledCity && !found.some((p) => p.match !== "approximate")) {
+    return askForNeighbourhood(misspelledCity.name);
+  }
   return { total: found.length, places: found.slice(0, query.limit) };
 }
