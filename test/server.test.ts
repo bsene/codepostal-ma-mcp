@@ -105,3 +105,13 @@ test("search_place does not mistake a real locality for a misspelled city", asyn
   assert.equal(answer.places[0]?.name, "BERKINE");
   assert.equal(answer.places[0]?.match, "exact");
 });
+
+test("search_place filters by province across spellings, for every kind of place", async () => {
+  const locality = await call("search_place", { name: "Sidi Moussa", province: "Taroudant" });
+  assert.ok(names(locality).includes("SIDI MOUSSA 83384"));
+  assert.ok(!names(locality).includes("SIDI MOUSSA 43036"));
+  // Published under the province spelled TAROUDANNT.
+  assert.ok(names(await call("search_place", { name: "Taroudant Medina", province: "Taroudant" })).includes("TAROUDANT MEDINA 83002"));
+  const neighbourhood = await call("search_place", { name: "Akkari", province: "Rabat" });
+  assert.ok(names(neighbourhood).includes("QUARTIER AKKARI 10050"));
+});

@@ -5,7 +5,7 @@ export type Place = {
   code: string;
   name: string;
   city?: string;
-  province?: string;
+  province: string;
   region?: string;
 };
 
@@ -79,15 +79,17 @@ function askForNeighbourhood(city: string) {
   return { total: 0, places: [], note };
 }
 
-export function searchPlace(query: { name: string; city?: string; limit: number }) {
+export function searchPlace(query: { name: string; city?: string; province?: string; limit: number }) {
   const wanted = parseName(query.name);
   const city = query.city && parseName(query.city).key;
+  const province = query.province ? parseName(query.province) : undefined;
   const cityOnly = !city || city === wanted.key;
 
   const namedCity = cities.find((c) => c.key === wanted.key);
   if (cityOnly && namedCity) return askForNeighbourhood(namedCity.name);
 
   const found = index
+    .filter(({ place }) => !province || compare(province, parseName(place.province)))
     .filter(({ place }) => !city || (place.city && parseName(place.city).key === city))
     .map(({ place, name }) => ({ match: compare(wanted, name), place }))
     .filter((m) => m.match !== undefined)

@@ -28,7 +28,7 @@ serveStdio(() => {
     "search_place",
     {
       description: "Find the postal codes of a Moroccan locality, neighbourhood or post office by name.",
-      inputSchema: z.object({ name: z.string(), city: z.string().optional(), limit }),
+      inputSchema: z.object({ name: z.string(), city: z.string().optional(), province: z.string().optional(), limit }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (query) => answer(searchPlace(query)),
