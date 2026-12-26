@@ -99,38 +99,62 @@ function askForNeighbourhood(city: string) {
   return { total: 0, places: [], note };
 }
 
+type Filters = { city?: Name; province?: Name };
+
+// Whether the filters add nothing to the city itself, so the query is only "this city".
+function onlyNames(city: City, filters: Filters): boolean {
+  const filterCity = filters.city && (cityNamed(filters.city) ?? cityMisspelled(filters.city));
+  if (filters.city && filterCity !== city) return false;
+  return !filters.province || compare(filters.province, parseName(city.province)) !== undefined;
+}
+
+function isInside(place: Place, { city, province }: Filters): boolean {
+  if (province && !compare(province, parseName(place.province))) return false;
+  return !city || isInCity(place, city);
+}
+
+type Found = { match: Match } & Place;
+
+function byRelevance(a: Found, b: Found): number {
+  return (
+    MATCHES.indexOf(a.match) - MATCHES.indexOf(b.match) ||
+    Number(a.kind === "post_office") - Number(b.kind === "post_office") ||
+    a.name.length - b.name.length
+  );
+}
+
+function findPlaces(wanted: Name, filters: Filters): Found[] {
+  return index
+    .filter(({ place }) => isInside(place, filters))
+    .flatMap(({ place, name }) => {
+      const match = compare(wanted, name);
+      return match ? [{ match, ...place }] : [];
+    })
+    .sort(byRelevance);
+}
+
+const isLatin = (name: Name) => /[A-Z0-9]/.test(name.key);
+
 export function searchPlace(query: { name: string; city?: string; province?: string; limit: number }) {
   const wanted = parseName(query.name);
-  const city = query.city ? parseName(query.city) : undefined;
-  const province = query.province ? parseName(query.province) : undefined;
-  if ([wanted, city, province].some((n) => n && !/[A-Z0-9]/.test(n.key))) {
+  const filters: Filters = {
+    city: query.city ? parseName(query.city) : undefined,
+    province: query.province ? parseName(query.province) : undefined,
+  };
+  if (![wanted, filters.city, filters.province].every((n) => !n || isLatin(n))) {
     return { total: 0, places: [], note: "Names are published in Latin script only. Transliterate the name to French spelling and search again." };
   }
-  // Whether the query says nothing more than "this city".
-  const asksOnlyFor = (c: City) =>
-    (!city || (cityNamed(city) ?? cityMisspelled(city)) === c) && (!province || compare(province, parseName(c.province)));
 
   const namedCity = cityNamed(wanted);
-  if (namedCity && asksOnlyFor(namedCity)) return askForNeighbourhood(namedCity.name);
+  if (namedCity && onlyNames(namedCity, filters)) return askForNeighbourhood(namedCity.name);
 
-  const found = index
-    .filter(({ place }) => !province || compare(province, parseName(place.province)))
-    .filter(({ place }) => !city || isInCity(place, city))
-    .map(({ place, name }) => ({ match: compare(wanted, name), place }))
-    .filter((m) => m.match !== undefined)
-    .sort(
-      (a, b) =>
-        MATCHES.indexOf(a.match!) - MATCHES.indexOf(b.match!) ||
-        Number(a.place.kind === "post_office") - Number(b.place.kind === "post_office") ||
-        a.place.name.length - b.place.name.length,
-    )
-    .map(({ match, place }) => ({ match, ...place }));
+  const found = findPlaces(wanted, filters);
+  if (found.some((p) => p.match !== "approximate")) return { total: found.length, places: found.slice(0, query.limit) };
 
-  // A real place wins over a guess that the name is a misspelled city.
+  // Only guesses are left, and a misspelled city is the likeliest one.
   const misspelledCity = cityMisspelled(wanted);
-  if (misspelledCity && asksOnlyFor(misspelledCity) && !found.some((p) => p.match !== "approximate")) {
-    return askForNeighbourhood(misspelledCity.name);
-  }
+  if (misspelledCity && onlyNames(misspelledCity, filters)) return askForNeighbourhood(misspelledCity.name);
+
   if (found.length === 0) {
     return { total: 0, places: [], note: "No match in the 2018 data. Try another spelling, a shorter name, or no city or province." };
   }

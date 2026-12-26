@@ -29,7 +29,7 @@ A Poste Maroc branch or centre with a **Postal Code**, which it may share with a
 _Avoid_: Agency, agence
 
 **Province**:
-The province or prefecture a **Locality** or **Post Office** belongs to.
+The province or prefecture a **Place** belongs to.
 
 **Region**:
 One of Morocco's administrative regions, which group **Provinces**. Poste Maroc's internal regions are a different division and are not used here.

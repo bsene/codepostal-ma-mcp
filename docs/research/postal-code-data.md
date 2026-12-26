@@ -16,7 +16,8 @@ License: ODbL (`odc-odbl`), per the [portal API](https://data.gov.ma/data/api/3/
 - Localités + quartiers give 2,035 distinct codes; adding agences gives 2,899.
 - Names are uppercase Latin script. There is no Arabic.
 - 12 locality names occur more than once, so a name alone does not identify a locality.
-- The quartiers file covers 34 cities and has no region or province column.
+- The quartiers file covers 34 cities and has no region or province column. The "Codes postaux des villes" file maps each of those cities to its province and region.
+- The region column means different things: localités uses administrative regions, agences uses Poste Maroc's internal ones.
 - The resource URLs returned by the API use the host `datagovma.webhi.net`. The same paths work on `https://data.gov.ma`.
 
 ## GeoNames
