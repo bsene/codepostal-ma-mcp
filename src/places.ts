@@ -11,12 +11,21 @@ export type Place = {
 
 const places: Place[] = data;
 
+// `total` counts every match, so callers can tell when the list was cut.
+function firstPlaces<T extends Place>(found: T[], limit: number) {
+  return { total: found.length, places: found.slice(0, limit) };
+}
+
+function noPlaces(note: string) {
+  return { total: 0, places: [], note };
+}
+
 export function lookupCode(code: string, limit: number) {
   const found = places.filter((p) => p.code === code);
   if (found.length === 0) {
-    return { total: 0, places: [], note: `${code} is not in the 2018 data. It may be newer, so this does not prove it is invalid.` };
+    return noPlaces(`${code} is not in the 2018 data. It may be newer, so this does not prove it is invalid.`);
   }
-  return { total: found.length, places: found.slice(0, limit) };
+  return firstPlaces(found, limit);
 }
 
 // Words the source puts in front of neighbourhood names and people often leave out.
@@ -96,7 +105,7 @@ function isInCity(place: Place, city: Name): boolean {
 
 function askForNeighbourhood(city: string) {
   const note = `${city} has a different postal code for each neighbourhood. Ask which neighbourhood, then search for it with city "${city}".`;
-  return { total: 0, places: [], note };
+  return noPlaces(note);
 }
 
 type Filters = { city?: Name; province?: Name };
@@ -142,21 +151,21 @@ export function searchPlace(query: { name: string; city?: string; province?: str
     province: query.province ? parseName(query.province) : undefined,
   };
   if (![wanted, filters.city, filters.province].every((n) => !n || isLatin(n))) {
-    return { total: 0, places: [], note: "Names are published in Latin script only. Transliterate the name to French spelling and search again." };
+    return noPlaces("Names are published in Latin script only. Transliterate the name to French spelling and search again.");
   }
 
   const namedCity = cityNamed(wanted);
   if (namedCity && onlyNames(namedCity, filters)) return askForNeighbourhood(namedCity.name);
 
   const found = findPlaces(wanted, filters);
-  if (found.some((p) => p.match !== "approximate")) return { total: found.length, places: found.slice(0, query.limit) };
+  if (found.some((p) => p.match !== "approximate")) return firstPlaces(found, query.limit);
 
   // Only guesses are left, and a misspelled city is the likeliest one.
   const misspelledCity = cityMisspelled(wanted);
   if (misspelledCity && onlyNames(misspelledCity, filters)) return askForNeighbourhood(misspelledCity.name);
 
   if (found.length === 0) {
-    return { total: 0, places: [], note: "No match in the 2018 data. Try another spelling, a shorter name, or no city or province." };
+    return noPlaces("No match in the 2018 data. Try another spelling, a shorter name, or no city or province.");
   }
-  return { total: found.length, places: found.slice(0, query.limit) };
+  return firstPlaces(found, query.limit);
 }
