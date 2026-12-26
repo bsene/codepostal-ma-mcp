@@ -5,9 +5,6 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "bin": {
-    "codepostal-ma-mcp": "src/server.ts"
-  },
   "engines": {
     "node": ">=26"
   },
@@ -15,7 +12,7 @@
     "start": "node src/server.ts",
     "test": "node --test",
     "typecheck": "tsc",
-    "data": "ocaml -I +unix -I +str unix.cma str.cma scripts/build_data.ml > data/places.json"
+    "data": "ocaml -I +unix -I +str unix.cma str.cma scripts/build_data.ml > data/places.json.tmp && mv data/places.json.tmp data/places.json"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",

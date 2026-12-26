@@ -127,3 +127,22 @@ test("search_place explains an empty result, including names it cannot read", as
   assert.match((await call("search_place", { name: "الدار البيضاء" })).note ?? "", /Latin/);
   for (const name of ["", "  ", "!?"]) assert.equal((await call("search_place", { name })).total, 0, name);
 });
+
+test("search_place finds a neighbourhood named after a multi-code city", async () => {
+  assert.equal(names(await call("search_place", { name: "Quartier Sale", city: "Sale" }))[0], "QUARTIER SALE 11110");
+});
+
+test("search_place recognises a multi-code city under its usual spellings", async () => {
+  // The city is published as MOHAMMADIA, its province as MOHAMMEDIA.
+  for (const query of [{ name: "Mohammedia" }, { name: "Marrakesh", city: "Marrakech" }, { name: "Marrakech", city: "Marrakesh" }]) {
+    assert.match((await call("search_place", query)).note ?? "", /neighbourhood/, JSON.stringify(query));
+  }
+});
+
+test("search_place does not ignore a city or province it cannot read", async () => {
+  for (const filter of [{ city: "!" }, { province: "الرباط" }]) {
+    const answer = await call("search_place", { name: "Maarif", ...filter });
+    assert.equal(answer.total, 0);
+    assert.match(answer.note ?? "", /Latin/);
+  }
+});

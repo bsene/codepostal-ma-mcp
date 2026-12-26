@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
@@ -27,11 +26,11 @@ serveStdio(() => {
   server.registerTool(
     "search_place",
     {
-      description: 
+      description:
         "Find Moroccan postal codes by place name. Use French spelling in Latin script. Several places or codes can match: " +
         "ask the user to choose instead of guessing, and confirm approximate matches. A post office code belongs to the office, " +
         "so prefer a locality or neighbourhood for a home address. Data is from 2018.",
-      inputSchema: z.object({ 
+      inputSchema: z.object({
         name: z.string().max(100).describe("Locality, neighbourhood or post office, such as Maarif or Benslimane"),
         city: z.string().max(100).optional().describe("City of the neighbourhood, such as Casablanca"),
         province: z.string().max(100).optional().describe("Province or prefecture, such as Taroudant"),

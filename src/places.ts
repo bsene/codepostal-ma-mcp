@@ -24,9 +24,12 @@ const GENERIC_WORDS = new Set(
   "QUARTIER HAY LOT LOTISSEMENT RESIDENCE BLOC DOUAR DERB IMMEUBLE IMM CITE SECTEUR".split(" "),
 );
 
-type Name = { words: string[]; key: string };
+// `key` leaves generic words out, `fullKey` keeps them.
+type Name = { words: string[]; key: string; fullKey: string };
 
 function parseName(text: string): Name {
+  // Transliterations mix Y and I: RIAD is published as RYAD in Rabat.
+  const foldY = (w: string) => w.replaceAll("Y", "I");
   const words = text
     .normalize("NFD")
     .replace(/[\p{M}'’`]/gu, "")
@@ -34,9 +37,8 @@ function parseName(text: string): Name {
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   const specific = words.filter((w) => !GENERIC_WORDS.has(w));
-  // Transliterations mix Y and I: RIAD is published as RYAD in Rabat.
-  const kept = (specific.some((w) => w.length >= 3) ? specific : words).map((w) => w.replaceAll("Y", "I"));
-  return { words: kept, key: kept.join("") };
+  const kept = (specific.some((w) => w.length >= 3) ? specific : words).map(foldY);
+  return { words: kept, key: kept.join(""), fullKey: words.map(foldY).join("") };
 }
 
 // Best match first.
@@ -72,7 +74,19 @@ function editDistance(a: string, b: string): number {
 
 const index = places.map((place) => ({ place, name: parseName(place.name) }));
 
-const cities = [...new Set(places.flatMap((p) => p.city ?? []))].map((name) => ({ name, key: parseName(name).key }));
+type City = { name: string; province: string; keys: string[] };
+
+const cities: City[] = [...new Map(places.flatMap((p) => (p.city ? [[p.city, p.province] as const] : [])))].map(
+  ([name, province]) => {
+    const key = parseName(name).fullKey;
+    const provinceKey = parseName(province).fullKey;
+    // MOHAMMADIA is the city and MOHAMMEDIA its province: accept both spellings.
+    return { name, province, keys: isTypo(key, provinceKey) ? [key, provinceKey] : [key] };
+  },
+);
+
+const cityNamed = (name: Name) => cities.find((c) => c.keys.includes(name.fullKey));
+const cityMisspelled = (name: Name) => cities.find((c) => c.keys.some((k) => isTypo(name.fullKey, k)));
 
 // Only neighbourhoods name their city. Other places are matched on their name or province.
 function isInCity(place: Place, city: Name): boolean {
@@ -89,13 +103,15 @@ export function searchPlace(query: { name: string; city?: string; province?: str
   const wanted = parseName(query.name);
   const city = query.city ? parseName(query.city) : undefined;
   const province = query.province ? parseName(query.province) : undefined;
-  if (!/[A-Z0-9]/.test(wanted.key)) {
+  if ([wanted, city, province].some((n) => n && !/[A-Z0-9]/.test(n.key))) {
     return { total: 0, places: [], note: "Names are published in Latin script only. Transliterate the name to French spelling and search again." };
   }
-  const cityOnly = !city || city.key === wanted.key;
+  // Whether the query says nothing more than "this city".
+  const asksOnlyFor = (c: City) =>
+    (!city || (cityNamed(city) ?? cityMisspelled(city)) === c) && (!province || compare(province, parseName(c.province)));
 
-  const namedCity = cities.find((c) => c.key === wanted.key);
-  if (cityOnly && namedCity) return askForNeighbourhood(namedCity.name);
+  const namedCity = cityNamed(wanted);
+  if (namedCity && asksOnlyFor(namedCity)) return askForNeighbourhood(namedCity.name);
 
   const found = index
     .filter(({ place }) => !province || compare(province, parseName(place.province)))
@@ -111,8 +127,8 @@ export function searchPlace(query: { name: string; city?: string; province?: str
     .map(({ match, place }) => ({ match, ...place }));
 
   // A real place wins over a guess that the name is a misspelled city.
-  const misspelledCity = cities.find((c) => isTypo(wanted.key, c.key));
-  if (cityOnly && misspelledCity && !found.some((p) => p.match !== "approximate")) {
+  const misspelledCity = cityMisspelled(wanted);
+  if (misspelledCity && asksOnlyFor(misspelledCity) && !found.some((p) => p.match !== "approximate")) {
     return askForNeighbourhood(misspelledCity.name);
   }
   if (found.length === 0) {
