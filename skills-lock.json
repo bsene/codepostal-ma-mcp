@@ -7,6 +7,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "clean-code": {
+      "commit": "8a9aa64a7dbf6d5f98731801002d2aa94962365e",
+      "computedHash": "fab45e2a3605ea50029cd642e35d417127c04473b3ab526bf9e05e894dcd6bae",
+      "skillPath": "clean-code/SKILL.md",
+      "source": "bsene/skills",
+      "sourceType": "github"
+    },
     "codebase-design": {
       "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
@@ -26,6 +33,13 @@
       "computedHash": "abe188a500831f368a485445255512b072da7c136d9be3ff3bc20c23b6109ee8",
       "skillPath": "skills/engineering/implement/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "ocaml": {
+      "commit": "8a9aa64a7dbf6d5f98731801002d2aa94962365e",
+      "computedHash": "a9476c2d4ae54eda5e37f89ac700fdd858f113ed502222cb3d2cc826b92bba3b",
+      "skillPath": "ocaml/SKILL.md",
+      "source": "bsene/skills",
       "sourceType": "github"
     },
     "research": {
@@ -61,6 +75,13 @@
       "computedHash": "47fd8213fdeb06518742443d9acee53deeded22572a88d8528dfca523234503b",
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "typescript": {
+      "commit": "8a9aa64a7dbf6d5f98731801002d2aa94962365e",
+      "computedHash": "a7400023a1d4d6d4794322b2fa1714c35fde089f3cf4506800b7bdda290879e7",
+      "skillPath": "typescript/SKILL.md",
+      "source": "bsene/skills",
       "sourceType": "github"
     }
   },
