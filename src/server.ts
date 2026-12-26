@@ -18,7 +18,7 @@ serveStdio(() => {
   server.registerTool(
     "lookup_code",
     {
-      description: "List the places covered by a Moroccan postal code: localities, neighbourhoods and post offices.",
+      description: "List the places that share a Moroccan postal code: localities, neighbourhoods and post offices. Data is from 2018.",
       inputSchema: z.object({ code: z.string().regex(/^\d{5}$/, "A Moroccan postal code has five digits"), limit }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -27,8 +27,16 @@ serveStdio(() => {
   server.registerTool(
     "search_place",
     {
-      description: "Find the postal codes of a Moroccan locality, neighbourhood or post office by name.",
-      inputSchema: z.object({ name: z.string(), city: z.string().optional(), province: z.string().optional(), limit }),
+      description: 
+        "Find Moroccan postal codes by place name. Use French spelling in Latin script. Several places or codes can match: " +
+        "ask the user to choose instead of guessing, and confirm approximate matches. A post office code belongs to the office, " +
+        "so prefer a locality or neighbourhood for a home address. Data is from 2018.",
+      inputSchema: z.object({ 
+        name: z.string().max(100).describe("Locality, neighbourhood or post office, such as Maarif or Benslimane"),
+        city: z.string().max(100).optional().describe("City of the neighbourhood, such as Casablanca"),
+        province: z.string().max(100).optional().describe("Province or prefecture, such as Taroudant"),
+        limit,
+      }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (query) => answer(searchPlace(query)),

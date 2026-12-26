@@ -83,7 +83,7 @@ test("search_place marks small typos as approximate", async () => {
 test("search_place treats Y and I as the same letter", async () => {
   // Hay Riad in Rabat is published as RYAD BAS and RYAD HAUT.
   const answer = await call("search_place", { name: "Hay Riad", city: "Rabat" });
-  assert.deepEqual(names(answer), ["QUARTIER RYAD BAS 10100", "QUARTIER RYAD HAUT 10110"]);
+  assert.deepEqual(names(answer), ["QUARTIER RYAD BAS 10100", "QUARTIER RYAD HAUT 10110", "RABAT RYAD 10104"]);
 });
 
 test("search_place keeps the generic word when only a number or letter is left", async () => {
@@ -114,4 +114,16 @@ test("search_place filters by province across spellings, for every kind of place
   assert.ok(names(await call("search_place", { name: "Taroudant Medina", province: "Taroudant" })).includes("TAROUDANT MEDINA 83002"));
   const neighbourhood = await call("search_place", { name: "Akkari", province: "Rabat" });
   assert.ok(names(neighbourhood).includes("QUARTIER AKKARI 10050"));
+});
+
+test("search_place filters by city for post offices, and accepts a misspelled city", async () => {
+  // Post offices have no city of their own, only a name and a province.
+  assert.ok(names(await call("search_place", { name: "Akkari", city: "Rabat" })).includes("RABAT AKKARI 10052"));
+  assert.equal(names(await call("search_place", { name: "Gueliz", city: "Marrakesh" }))[0], "QUARTIER GUELIZ 40000");
+});
+
+test("search_place explains an empty result, including names it cannot read", async () => {
+  assert.match((await call("search_place", { name: "Zzyzxville" })).note ?? "", /No match/);
+  assert.match((await call("search_place", { name: "الدار البيضاء" })).note ?? "", /Latin/);
+  for (const name of ["", "  ", "!?"]) assert.equal((await call("search_place", { name })).total, 0, name);
 });
