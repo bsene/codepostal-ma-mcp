@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bsene/codepostal-ma",
+  "title": "Code Postal Maroc",
+  "description": "Look up Moroccan postal codes offline, from Poste Maroc's 2018 open data",
+  "repository": {
+    "url": "https://github.com/bsene/codepostal-ma-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "codepostal-ma-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
