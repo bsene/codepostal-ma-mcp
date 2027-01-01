@@ -14,3 +14,5 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - Changing the data conversion (`scripts/build_data.ml`) → `ocaml`, then run `npm run data` and `npm test`
 - Refactoring scan after a plan → `clean-code`
 - Before committing → `review`, then `git-hero`
+- Before `npm publish` → `review`, then run `trivy fs .`
+- Adding or changing CI → `testing`
